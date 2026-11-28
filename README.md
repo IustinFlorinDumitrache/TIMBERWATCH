@@ -237,8 +237,12 @@ Built in one weekend at the **12th CASSINI Hackathon: EU Space for Peace & Resil
 
 | | Role |
 |---|---|
-| Iustin-Florin Dumitrache | Data pipeline, machine learning, deployment |
-| Robert | Web application |
+| Iustin-Florin Dumitrache | Data pipeline, machine learning, deployment & cloud infrastructure |
+| Robert Baideanu | Web application, UI/UX DESIGN  |
+| Cosmin-Robertino Badarau | Training data & testing |
+| Carlos-Gabriel Tudose | Business strategy, pitch ideas, testing & reporting |
+
+
 <!-- Add the other team members here -->
 
 ## 🙏 Acknowledgements
