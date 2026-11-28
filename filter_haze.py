@@ -1,22 +1,4 @@
-"""
-filter_haze.py - scoate alertele care sunt de fapt ceata / nor subtire, nu taieri.
 
-Ideea (ca la HOT, Haze Optimized Transform, Zhang et al. 2002):
-  - ceata si norii subtiri sunt albastrui: albastrul (B02) creste MAI MULT decat rosul (B04)
-  - solul gol al unei taieri e maroniu-roscat: rosul (B04) creste MAI MULT decat albastrul
-  - la o taiere, infrarosul SWIR (B12) creste MAI MULT decat rosul: solul gol si resturile
-    de lemn sunt foarte stralucitoare in SWIR; ceata trece aproape neobservata in SWIR
-Comparam cresterile ABSOLUTE (reflectanta x 10000), nu relative.
-O alerta e "ceata" daca:
-    (crestere B02) - (crestere B04) > PRAG          albastrul creste mai mult decat rosul
- sau (crestere B12) / (crestere B04) < RAPORT_SWIR  SWIR-ul aproape nu se schimba
-Pragurile sunt calibrate pe zone verificate vizual (TW-143, TW-146 ceata; TW-001, TW-004, TW-084 taieri).
-
-    python filter_haze.py              # arata tabelul si scrie alertele filtrate
-    python filter_haze.py --doar-tabel # doar tabelul, nu schimba nimic
-
-Apoi:  python export_to_web.py "C:\\CASSINI\\web\\public\\data"
-"""
 import argparse
 import shutil
 
