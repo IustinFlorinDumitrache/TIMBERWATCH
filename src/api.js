@@ -107,16 +107,18 @@ export function getSatelliteLayer(when) {
   const instance = import.meta.env.VITE_SH_INSTANCE_ID;
   if (!instance) return null;
   const years = Object.keys(SATELLITE_DATES).sort();
-  const key = when ?? years[years.length - 1];
-  const date = SATELLITE_DATES[key] ?? (/^\d{4}-\d{2}-\d{2}$/.test(String(key)) ? String(key) : null);
-  if (!date) return null;
+  const year = String(when ?? years[years.length - 1]).slice(0, 4);
+  if (!/^\d{4}$/.test(year)) return null;
   return L.tileLayer.wms(`https://sh.dataspace.copernicus.eu/ogc/wms/${instance}`, {
     layers: import.meta.env.VITE_SH_LAYER || 'TRUE_COLOR',
-    format: 'image/jpeg',
-    time: `${date}/${date}`,
-    maxcc: 30,
+    format: 'image/png',
+    transparent: true,
+    time: `${year}-06-01/${year}-08-31`,   // toata vara anului
+    priority: 'leastCC',                    // cea mai senina imagine pentru fiecare zona
+    maxcc: 20,
     tileSize: 512,
+    minZoom: 8,                             // sub acest zoom, Sentinel Hub refuza cererile
     maxZoom: 18,
-    attribution: `Contains modified Copernicus Sentinel data ${date.slice(0, 4)}`,
+    attribution: `Contains modified Copernicus Sentinel data ${year}`,
   });
 }
