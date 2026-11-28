@@ -1,6 +1,8 @@
 venv/
-data/
+/data/
 __pycache__/
 *.tif
 .ipynb_checkpoints/
 .env
+node_modules/
+dist/

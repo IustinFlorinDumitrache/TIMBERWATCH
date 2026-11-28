@@ -25,14 +25,25 @@ export const protectedLayer = L.geoJSON(null, {
 }).addTo(map);
 
 export const lossLayer = L.geoJSON(null, {
-  style: { color: '#dc2626', weight: 2, fillColor: '#dc2626', fillOpacity: 0.42 },
+  style: (f) => {
+    const p = f.properties?.probability;
+    const c = p == null || p >= 0.8 ? '#dc2626' : '#f59e0b';   // rosu = sigur, portocaliu = probabil
+    return { color: c, weight: 2, fillColor: c, fillOpacity: 0.42 };
+  },
   onEachFeature: (f, l) => {
     const p = f.properties || {};
     const site = p.site
       ? `<div class="mt-2 px-2 py-1 rounded bg-red-100 text-red-700 font-semibold">În arie protejată: ${esc(p.site)}</div>`
       : '<div class="mt-2 text-gray-500">În afara ariilor protejate încărcate</div>';
-    l.bindPopup(`<div class="text-xs min-w-[200px]"><b>Pierdere vegetație</b>${p.t1 ? ` (${esc(p.t1)} → ${esc(p.t2)})` : ''}
-      <div class="mt-1">Suprafață: <b class="font-mono">${p.ha.toFixed(2)} ha</b></div>${site}</div>`);
+    const conf = p.probability != null ? `<div>Încredere model: <b class="font-mono">${Math.round(p.probability * 100)}%</b></div>` : '';
+    const drop = p.ndvi_drop != null ? `<div>Scădere NDVI: <b class="font-mono">${Number(p.ndvi_drop).toFixed(2)}</b></div>` : '';
+    const imgs = p.img_before && p.img_after
+      ? `<div class="mt-2 grid grid-cols-2 gap-1 text-[10px] text-gray-500">
+           <div>Înainte (${esc(p.t1)})<img src="./data/${esc(p.img_before)}" class="w-full rounded border"></div>
+           <div>După (${esc(p.t2)})<img src="./data/${esc(p.img_after)}" class="w-full rounded border"></div>
+         </div>` : '';
+    l.bindPopup(`<div class="text-xs min-w-[240px]"><b>${esc(p.id ?? 'Pierdere vegetație')}</b>${p.t1 ? ` (${esc(p.t1)} → ${esc(p.t2)})` : ''}
+      <div class="mt-1">Suprafață: <b class="font-mono">${p.ha.toFixed(2)} ha</b></div>${drop}${conf}${site}${imgs}</div>`, { maxWidth: 320 });
   },
 }).addTo(map);
 

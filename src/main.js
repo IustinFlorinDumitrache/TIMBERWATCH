@@ -8,7 +8,7 @@ import { startCompare, stopCompare, isComparing } from './compare.js';
 import { $, fillCounties, fillPeriods, showKpis, setStatus, bindBasemaps } from './ui.js';
 import { buildReport, openReport, closeReport, downloadJson, downloadTxt } from './report.js';
 
-let county = COUNTIES.find((c) => c.id === 'SV');
+let county = COUNTIES.find((c) => c.id === 'AG'); // judet cu date (Muntii Fagaras)
 let metrics = null;
 
 const NOT_CONNECTED = 'Sursa de date satelitare nu este conectată încă (se implementează în src/api.js).';
