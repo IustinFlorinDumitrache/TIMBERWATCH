@@ -176,7 +176,6 @@ if n > 0:
         coordonate.append((lat, lon))
         print(f"  #{rang}: {ha:6.1f} ha  ->  lat {lat:.4f}, lon {lon:.4f}")
 
-    # ZONA de ~5 x 5 km in jurul celei mai mari taieri: copiaz-o in pasul 2
     lat, lon = coordonate[0]
     sugestie = {"west": round(lon - 0.03, 4), "south": round(lat - 0.02, 4),
                 "east": round(lon + 0.03, 4), "north": round(lat + 0.02, 4)}

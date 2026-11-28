@@ -1,9 +1,4 @@
-"""ML PASUL 5: aplica modelul pe toti candidatii si scrie alertele pentru harta.
 
-    python ml_step5_predict.py
-
-Iesire: data/alerts.geojson  (doar candidatii cu probabilitate >= prag, cu campul "probability")
-"""
 import joblib
 import geopandas as gpd
 

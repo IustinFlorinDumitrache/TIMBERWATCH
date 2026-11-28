@@ -78,7 +78,6 @@ def main():
     fname = f"alerts_{t1}_{t2}.geojson"
     web.to_file(out / fname, driver="GeoJSON")
 
-    # index.json: aceeasi analiza pentru toate judetele pe care le acopera zona
     index_path = out / "index.json"
     index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else {"counties": {}}
     for county in config.WEB_JUDETE:

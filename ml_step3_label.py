@@ -1,11 +1,4 @@
-"""ML PASUL 3: unealta de etichetare manuala.
 
-    python ml_step3_label.py
-
-Pentru fiecare candidat vezi: inainte (RGB) | dupa (RGB) | scaderea NDVI, cu conturul candidatului.
-Taste:   y = taiere reala    n = nu e taiere    s = sari peste    q = iesire
-Etichetele se salveaza dupa fiecare tasta in data/ml/labels.csv (poti relua oricand).
-"""
 import numpy as np
 import pandas as pd
 import geopandas as gpd

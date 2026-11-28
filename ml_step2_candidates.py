@@ -1,9 +1,4 @@
-"""ML PASUL 2: gaseste candidatii (reguli largi) si calculeaza caracteristicile.
 
-    python ml_step2_candidates.py
-
-Iesire: data/ml/candidates.gpkg  (poligoane + caracteristici, se deschide si in QGIS)
-"""
 import config
 import ml_features
 

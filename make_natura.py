@@ -1,13 +1,4 @@
-"""Pregateste stratul Natura 2000 pentru site: data/natura2000.geojson (WGS84, properties: code, name).
 
-1. Descarcati limitele Natura 2000 de la Agentia Europeana de Mediu (EEA):
-   cautati "Natura 2000 spatial data" pe eea.europa.eu -> fisier shapefile sau GeoPackage.
-2. Rulati:
-       python make_natura.py "C:\\cale\\catre\\Natura2000.shp" "C:\\CASSINI\\web\\public\\data"
-
-Pastreaza doar siturile din Romania care se intersecteaza cu zona analizata (config.ML_ZONA),
-ca fisierul sa fie mic si harta rapida.
-"""
 import sys
 from pathlib import Path
 

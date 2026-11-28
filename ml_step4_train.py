@@ -1,9 +1,4 @@
-"""ML PASUL 4: antreneaza Random Forest pe candidatii etichetati si il evalueaza.
 
-    python ml_step4_train.py
-
-Iesire: data/ml/model.joblib + raport (precizie / recall) + importanta caracteristicilor
-"""
 import joblib
 import numpy as np
 import pandas as pd

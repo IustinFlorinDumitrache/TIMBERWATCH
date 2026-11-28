@@ -1,19 +1,4 @@
 """
-update.py - actualizare AUTOMATA + ISTORIC pentru TimberWatch.
-
-O rulare:
-  1. Fereastra "dupa"   = ultimele N zile (implicit 45) pana la data rularii.
-     Fereastra "inainte" = ACELEASI zile, cu un an in urma (acelasi anotimp -> fara
-     confuzii cu frunzele cazute toamna).
-  2. Descarca prin openEO compozitele Sentinel-2 (mediana fara nori) pentru ambele ferestre.
-  3. Candidati (ml_features) + Random Forest (model.joblib, daca exista).
-  4. ISTORIC in data/timberwatch.gpkg:
-       rulari          - fiecare rulare (data, ferestre, acoperire fara nori, nr. alerte, status)
-       alerte_istoric  - fiecare zona unica: prima/ultima detectare, de cate ori a fost vazuta
-       detectari       - fiecare detectare a fiecarei zone in fiecare rulare
-     O alerta noua care se suprapune cu una veche = ACEEASI zona (se actualizeaza, nu se dubleaza).
-  5. Export pentru site: data/runs/alerts_<run>.geojson + index.json + history.json
-     -> rularea apare in lista de perioade ("2025-11-28 vs. 2026-11-28").
 
 Exemple:
   python update.py --login                       # prima data: autentificare Copernicus

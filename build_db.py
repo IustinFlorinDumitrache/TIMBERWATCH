@@ -1,22 +1,4 @@
-"""
-build_db.py - construieste baza de date spatiala TimberWatch (GeoPackage = SQLite).
 
-Ce face:
-  1. Citeste Catalogul national al padurilor virgine si cvasivirgine (MMAP, shapefile,
-     Stereo 70 / EPSG:3844), repara diacriticele stricate din DBF, curata coloanele.
-  2. Citeste evolutia catalogului pe ani (00.evolutie_catalog_pe_ani.xlsx).
-  3. (optional) Adauga alertele detectate (alerts.geojson) si ariile protejate
-     (natura2000.geojson), apoi calculeaza care alerte cad in paduri virgine.
-  4. Scrie totul in data/timberwatch.gpkg (se deschide in QGIS sau cu orice client SQLite).
-  5. Exporta pentru site: web/public/data/virgin_forests.geojson + catalog_stats.json.
-
-Rulare (din radacina repo-ului, cu venv activ):
-  python build_db.py --shp "C:\\Users\\...\\SHP_Catalog_ed_mai_20231.zip" ^
-                     --evolutie "C:\\Users\\...\\00.evolutie_catalog_pe_ani.xlsx" ^
-                     --web "C:\\CASSINI\\web\\public\\data"
-
-Necesita: geopandas, pandas, openpyxl  (pip install geopandas openpyxl)
-"""
 import argparse
 import json
 import logging
@@ -31,20 +13,18 @@ try:
     import config
     DATA_DIR = Path(config.DATA)
     ALERTS = Path(config.ALERTS_FILE)
-except Exception:  # merge si fara config.py
+except Exception: 
     DATA_DIR = Path("data")
     ALERTS = DATA_DIR / "alerts.geojson"
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s", datefmt="%H:%M:%S")
 log = logging.getLogger("build_db")
 
-# Judetele afisate pe site (cod -> cum apare in catalog, fara diacritice, lowercase)
+
 JUDETE_WEB = {"AG": "arges", "SB": "sibiu", "BV": "brasov"}
 
 
-# ---------------------------------------------------------------- diacritice
-# DBF-ul MMAP are textul UTF-8 citit gresit ca Windows-1250 ("CÄlimÄneČ™ti").
-# Construim tabela inversa: forma stricata -> litera corecta.
+
 _LITERE = "ăâîșțşţĂÂÎȘȚŞŢéöüőáó"
 
 
@@ -61,7 +41,7 @@ def repara_text(s):
     for rau, bun in _REPARA.items():
         s = s.replace(rau, bun)
     s = s.replace("S\x98", "Ș")
-    s = re.sub(r"[\x80-\x9f]", "", s)          # resturi de octeti de control
+    s = re.sub(r"[\x80-\x9f]", "", s)          
     return re.sub(r"\s+", " ", s).strip() or None
 
 
@@ -70,7 +50,7 @@ def fara_diacritice(s):
     return (s or "").translate(tab).lower().replace("-", " ").strip()
 
 
-# ---------------------------------------------------------------- catalog
+
 def citeste_catalog(cale):
     cale = str(cale)
     if cale.lower().endswith(".zip"):
@@ -106,7 +86,7 @@ def citeste_catalog(cale):
         "suprafata_catalog_ha": g["Suprafata"],
         "unesco": g["Observ"],
     }, geometry=g.geometry.make_valid(), crs=g.crs)
-    out["suprafata_gis_ha"] = (out.geometry.area / 1e4).round(2)   # Stereo 70 e in metri
+    out["suprafata_gis_ha"] = (out.geometry.area / 1e4).round(2)   
     out["judet_cod"] = out["judet"].map(fara_diacritice)
     out = out.to_crs(4326)
     log.info("  virgine: %d | cvasivirgine: %d | total GIS: %.0f ha",
@@ -141,8 +121,7 @@ def main():
 
     db = Path(a.db)
     db.parent.mkdir(parents=True, exist_ok=True)
-    # NU stergem baza: tabelele de istoric (rulari, detectari, alerte_istoric) sunt scrise
-    # de update.py si trebuie pastrate. Rescriem doar straturile acestui script.
+
 
     paduri = citeste_catalog(a.shp)
     paduri.to_file(db, layer="paduri_virgine", driver="GPKG")
@@ -163,7 +142,6 @@ def main():
         if "id" not in alerte.columns:
             alerte["id"] = [f"A{i:05d}" for i in range(len(alerte))]
         alerte.to_file(db, layer="alerte", driver="GPKG")
-        # ce alerte cad in paduri virgine/cvasivirgine
         j = gpd.sjoin(alerte[["id", "geometry"]],
                       paduri[["nume", "categorie", "detinator", "up", "ua", "geometry"]],
                       predicate="intersects", how="inner").drop(columns="index_right")
@@ -181,7 +159,6 @@ def main():
         web = Path(a.web)
         web.mkdir(parents=True, exist_ok=True)
         sel = paduri[paduri.judet_cod.isin(JUDETE_WEB.values())].copy()
-        # simplificare ~5 m ca fisierul sa fie mic pentru browser
         sel["geometry"] = sel.to_crs(3844).geometry.simplify(5).to_crs(4326)
         sel = sel.rename(columns={"nume": "name", "categorie": "category",
                                   "suprafata_gis_ha": "ha", "detinator": "ocol"})
