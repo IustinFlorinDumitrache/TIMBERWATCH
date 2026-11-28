@@ -44,7 +44,7 @@ async function onCountyChange() {
   try {
     const periods = await api.listPeriods(county.id);
     fillPeriods(periods.map((p) => `${p.t1} vs. ${p.t2}`));
-    if (!periods.length) setStatus('Nu există analize pentru acest județ.');
+    if (!periods.length) setStatus('Detecția tăierilor rulează momentan în zona pilot Munții Făgăraș (Argeș, Sibiu, Brașov). Aici sunt afișate doar pădurile virgine din catalogul MMAP.');
   } catch (e) { fail(e); }
   if (isComparing()) startCompare(...years());
   refresh();

@@ -57,7 +57,7 @@ and *whether it touches a protected virgin forest*.
 | 🛰️ **Detects forest loss** | Compares cloud-free Sentinel-2 summer composites year over year (NDVI, NBR, NDMI) |
 | 🤖 **Filters false alarms** | A Random Forest classifier scores every candidate on 18 spectral, shape and terrain features |
 | 🟣 **Flags virgin forests** | Every alert is checked against the official MMAP catalogue of virgin and quasi-virgin forests (4,694 polygons, 72,357 ha) |
-| 🔄 **Updates itself** | A Docker service re-runs the analysis on every satellite revisit during the growing season and keeps a full **history** |
+| 🔄 **Updates itself** | A Docker service re-runs the analysis every 5 days (the Sentinel-2 revisit time) during the growing season and keeps a full **history** |
 | 🗺️ **Shows it on a map** | Web app with alerts, confidence, before/after images, a live satellite layer and a swipe comparison |
 | 📄 **Exports a report** | One-click summary of the selected county and period |
 
@@ -78,19 +78,20 @@ flowchart LR
     CAND --> RF{"🤖 Random Forest<br/>18 features"}
     RF -->|p ≥ 0.5| AL["Alerts"]
     VF[("MMAP virgin<br/>forest catalogue")] --> DB
-    AL --> DB[("🗄️ timberwatch.gpkg<br/>alerts + history")]
-    DB -->|export| WEB["🗺️ Web app<br/>Leaflet + Vite"]
+    AL -->|export_to_web.py| WEB["🗺️ Web app<br/>Leaflet + Vite"]
+    AL -->|update.py| DB[("🗄️ timberwatch.gpkg<br/>alerts + history")]
+    DB -->|export| WEB
 ```
 
 1. **Download**: [openEO](https://openeo.dataspace.copernicus.eu) on the Copernicus Data Space builds a
    median composite for each period. Clouds, shadows and snow are removed with the Scene Classification
    Layer (SCL).
 2. **Find candidates**: pixels that were forest (NDVI before > 0.5) and lost vegetation (NDVI drop), cleaned
-   with morphology, grouped into polygons and kept if they sit in forest (ESA WorldCover) and exceed a
+   with a morphological closing, grouped into polygons and kept if they sit in forest (ESA WorldCover) and exceed a
    minimum area.
 3. **Score**: each candidate gets 18 features (spectral before/after/drop, SWIR bands, area, compactness,
    rectangularity, elevation, slope, forest fraction). A Random Forest returns a probability.
-4. **Store and track**: alerts go into a GeoPackage (SQLite) database. A new detection that overlaps a known
+4. **Store and track**: in automatic mode (`update.py`), alerts go into a GeoPackage (SQLite) database. A new detection that overlaps a known
    one updates it (first seen, last seen, number of detections) instead of creating a duplicate.
 5. **Publish**: the database is exported as static GeoJSON for the web app. No backend is needed to serve
    the map.
@@ -113,7 +114,7 @@ Outside the season the service only logs the run, so no false alarms and no wast
 | **Precision (cuts)** | **0.76** |
 | **Recall (cuts)** | **0.73** |
 
-**Labels without humans.** `ml_train_efda.py` can retrain the model with **no manual labelling**. It runs
+**Labels without humans (experimental).** `ml_train_efda.py` can retrain the model with **no manual labelling**. It runs
 the same pipeline on an older period (summer 2019 → summer 2022) and labels every candidate automatically
 from the [European Forest Disturbance Atlas](https://zenodo.org/records/13333034) (TU Munich), which maps
 annual forest disturbances across Europe up to 2023. The model learns on the past, where the answers are
@@ -130,7 +131,7 @@ known, and is then applied to the present.
 | Catalogul național al pădurilor virgine și cvasivirgine (ed. 12 May 2023) | Virgin forest layer | [Ministry of Environment (MMAP)](https://mmediu.ro/portal-gis/date-gis/paduri-virgine-si-cvasivirgine/catalogul-national-al-padurilor-virgine-si-cvasivirgine/) |
 | European Forest Disturbance Atlas v2.1.1 | Automatic training labels | Viana-Soto & Senf (2024), [Zenodo](https://zenodo.org/records/13333034) |
 
-*Contains modified Copernicus Sentinel data 2019–2026.*
+*Contains modified Copernicus Sentinel data 2023–2026.*
 
 ## 🏗️ Architecture
 
@@ -139,6 +140,7 @@ flowchart LR
     U["👤 Visitor"] -->|HTTPS| CA["Caddy<br/>auto TLS"]
     CA --> W["web<br/>nginx + Vite build"]
     P["pipeline<br/>update.py --loop"] -->|every 5 days| CDSE[("Copernicus<br/>openEO")]
+    P --> VF[("MMAP virgin forests<br/>in timberwatch.gpkg")]
     P --> D[("data/<br/>timberwatch.gpkg<br/>model.joblib")]
     P -->|GeoJSON + index.json| W
 ```
@@ -146,7 +148,7 @@ flowchart LR
 Three Docker containers on one small VM:
 - **`web`** serves the static site.
 - **`pipeline`** wakes up on every satellite revisit, updates the database and writes fresh data for the site.
-- **`caddy`** handles HTTPS.
+- **`caddy`** handles HTTPS with an automatic Let's Encrypt certificate (`Caddyfile` + `docker-compose.override.yml`).
 
 ## 📁 Repository structure
 
@@ -165,6 +167,8 @@ Three Docker containers on one small VM:
 ├── update.py               # automatic updates with history (used in Docker)
 ├── Dockerfile              # pipeline image
 ├── docker-compose.yml      # web + pipeline
+├── docker-compose.override.yml  # + Caddy (HTTPS)
+├── Caddyfile               # domain -> web
 └── web/                    # Vite + Tailwind + Leaflet front-end
     ├── src/                # api.js (data contract), map.js, main.js, ...
     └── public/data/        # GeoJSON served to the map
@@ -209,6 +213,9 @@ docker compose run --rm pipeline python update.py --login   # one-time Copernicu
 docker compose up -d                                        # site on :8080, updates every 5 days
 ```
 
+For HTTPS on your own domain, put the domain in `Caddyfile`. Docker Compose picks up
+`docker-compose.override.yml` automatically and starts Caddy on ports 80/443.
+
 Useful commands:
 
 ```bash
@@ -237,12 +244,8 @@ Built in one weekend at the **12th CASSINI Hackathon: EU Space for Peace & Resil
 
 | | Role |
 |---|---|
-| Iustin-Florin Dumitrache | Data pipeline, machine learning, deployment & cloud infrastructure |
-| Robert Baideanu | Web application, UI/UX DESIGN  |
-| Cosmin-Robertino Badarau | Training data & testing |
-| Carlos-Gabriel Tudose | Business strategy, pitch ideas, testing & reporting |
-
-
+| Iustin-Florin Dumitrache | Data pipeline, machine learning, deployment |
+| Robert | Web application |
 <!-- Add the other team members here -->
 
 ## 🙏 Acknowledgements
@@ -252,4 +255,4 @@ Built in one weekend at the **12th CASSINI Hackathon: EU Space for Peace & Resil
 - The Romanian **Ministry of Environment, Waters and Forests** for the virgin forest catalogue
 - **A. Viana-Soto and C. Senf** (TU Munich) for the European Forest Disturbance Atlas
 
-<p align="center"><sub>Contains modified Copernicus Sentinel data (2019–2026), processed by the TimberWatch team.</sub></p>
+<p align="center"><sub>Contains modified Copernicus Sentinel data (2023–2026), processed by the TimberWatch team.</sub></p>

@@ -35,6 +35,9 @@ WEB = os.environ.get("TW_WEB")                    # folderul web/public/data (op
 FEREASTRA_ZILE = int(os.environ.get("TW_FEREASTRA", 45))
 ACOPERIRE_MIN = 0.25    # sub 25% padure vizibila fara nori/zapada -> rularea nu e concludenta
 ZILE_ACTIVA = 90        # o alerta nevazuta de 90 de zile devine "veche"
+# Detectie doar in sezonul de vegetatie: toamna fagii pierd frunzele la date diferite
+# de la an la an (= scadere de NDVI care arata ca o taiere), iarna e zapada.
+LUNI_SEZON = {int(x) for x in os.environ.get("TW_LUNI", "5,6,7,8,9").split(",")}
 
 
 # ================================================================ perioade
@@ -243,6 +246,38 @@ def exporta_web(web, run, ist, det, stack):
     log.info("Site actualizat: %s, index.json, history.json", fname)
 
 
+def reset_istoric(web):
+    """Sterge rularile automate: tabelele de istoric din baza si fisierele lor de pe site."""
+    import shutil
+    if DB.exists():
+        with sqlite3.connect(DB) as con:
+            for t in ("rulari", "detectari"):
+                con.execute(f'DROP TABLE IF EXISTS "{t}"')
+        if "alerte_istoric" in straturi():
+            with sqlite3.connect(DB) as con:   # stratul GPKG: tabela + inregistrarile de metadate
+                con.execute('DROP TABLE IF EXISTS "alerte_istoric"')
+                for meta in ("gpkg_contents", "gpkg_geometry_columns"):
+                    con.execute(f"DELETE FROM {meta} WHERE table_name='alerte_istoric'")
+                for t in [r[0] for r in con.execute(
+                        "SELECT name FROM sqlite_master WHERE name LIKE 'rtree_alerte_istoric%'")]:
+                    con.execute(f'DROP TABLE IF EXISTS "{t}"')
+    shutil.rmtree(RUNS, ignore_errors=True)
+    if web:
+        web = Path(web)
+        shutil.rmtree(web / "runs", ignore_errors=True)
+        idx_p = web / "index.json"
+        if idx_p.exists():
+            idx = json.loads(idx_p.read_text(encoding="utf-8"))
+            for c, per in idx.get("counties", {}).items():
+                idx["counties"][c] = [p for p in per if not p.get("run")]
+            idx_p.write_text(json.dumps(idx, indent=2, ensure_ascii=False), encoding="utf-8")
+        for f in (web / "img").glob("*"):
+            if f.is_dir() and f.name.isdigit():
+                shutil.rmtree(f, ignore_errors=True)
+        (web / "history.json").unlink(missing_ok=True)
+    log.info("Istoricul rularilor automate a fost sters. Catalogul padurilor virgine a ramas.")
+
+
 # ================================================================ o rulare
 def ruleaza(ziua, descarcare=True, web=WEB):
     inainte, dupa = ferestre(ziua)
@@ -257,6 +292,12 @@ def ruleaza(ziua, descarcare=True, web=WEB):
     log.info("=== Rulare %s: inainte %s..%s | dupa %s..%s", run_id, run["inainte_start"],
              run["inainte_end"], run["dupa_start"], run["dupa_end"])
     ist = det = stack = None
+    if dupa[0].month not in LUNI_SEZON or dupa[1].month not in LUNI_SEZON:
+        run["status"] = "in_afara_sezonului"
+        log.info("Fereastra iese din sezonul de vegetatie (luni %s) - nu rulez detectia.",
+                 sorted(LUNI_SEZON))
+        salveaza(run, None, None)
+        return run
     try:
         if descarcare:
             descarca(run_dir, inainte, dupa)
@@ -296,8 +337,13 @@ def main():
     ap.add_argument("--no-download", action="store_true")
     ap.add_argument("--web", default=WEB, help="folderul web/public/data")
     ap.add_argument("--login", action="store_true", help="doar autentificare Copernicus")
+    ap.add_argument("--reset-istoric", action="store_true",
+                    help="sterge tot istoricul rularilor automate (baza + site); catalogul ramane")
     a = ap.parse_args()
 
+    if a.reset_istoric:
+        reset_istoric(a.web)
+        return
     if a.login:
         conectare()
         log.info("Autentificat. Tokenul ramane salvat pentru rularile automate.")

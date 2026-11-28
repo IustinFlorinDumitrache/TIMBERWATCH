@@ -158,14 +158,14 @@ def main():
     if a.web:
         web = Path(a.web)
         web.mkdir(parents=True, exist_ok=True)
-        sel = paduri[paduri.judet_cod.isin(JUDETE_WEB.values())].copy()
-        sel["geometry"] = sel.to_crs(3844).geometry.simplify(5).to_crs(4326)
+        sel = paduri.copy()  # toata tara; site-ul incarca doar zona vizibila
+        sel["geometry"] = sel.to_crs(3844).geometry.simplify(10).make_valid().to_crs(4326)
         sel = sel.rename(columns={"nume": "name", "categorie": "category",
                                   "suprafata_gis_ha": "ha", "detinator": "ocol"})
         cols = ["name", "category", "ha", "judet", "ocol", "up", "ua", "unesco", "geometry"]
         sel[cols].to_file(web / "virgin_forests.geojson", driver="GeoJSON",
-                          COORDINATE_PRECISION=6)
-        stats["judete_web"] = list(JUDETE_WEB)
+                          COORDINATE_PRECISION=5)
+        stats["judete_web"] = "toate"
         stats["poligoane_web"] = len(sel)
         stats["ha_web"] = round(float(sel.ha.sum()), 1)
         (web / "catalog_stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1),
