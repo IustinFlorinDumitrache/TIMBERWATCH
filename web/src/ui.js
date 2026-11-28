@@ -23,7 +23,7 @@ export function showKpis(m) {
   set('kpiMax', m && `${fmt(m.maxHa)} ha`);
   set('kpiVirgin', m && m.virginZones != null ? String(m.virginZones) : null);
   const vAlert = m?.virginZones > 0;
-  $('kpiVirginCard').className = `p-3 rounded-md border ${vAlert ? 'bg-violet-50 border-violet-300' : 'bg-gis-bg border-gis-border'}`;
+  $('kpiVirginCard').className = `kpi-card p-3 rounded-md border text-left ${vAlert ? 'bg-violet-50 border-violet-300' : 'bg-gis-bg border-gis-border'}`;
   $('kpiVirgin').classList.toggle('text-gis-virgin', !!vAlert);
 }
 

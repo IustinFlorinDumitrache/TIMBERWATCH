@@ -45,13 +45,17 @@ export const lossLayer = L.geoJSON(null, {
       ? `<div class="mt-1 px-2 py-1 rounded bg-violet-50 text-violet-700">La ${Math.round(p.dist_padure_virgina_m)} m de o pădure virgină</div>` : '';
     const conf = p.probability != null ? `<div>Încredere model: <b class="font-mono">${Math.round(p.probability * 100)}%</b></div>` : '';
     const drop = p.ndvi_drop != null ? `<div>Scădere NDVI: <b class="font-mono">${Number(p.ndvi_drop).toFixed(2)}</b></div>` : '';
+    const zoom = `data-zoom data-before="${esc(p.img_before)}" data-after="${esc(p.img_after)}" data-title="${esc(p.id ?? 'Zonă detectată')}" data-t1="${esc(p.t1)}" data-t2="${esc(p.t2)}"`;
     const imgs = p.img_before && p.img_after
-      ? `<div class="mt-2 grid grid-cols-2 gap-1 text-[10px] text-gray-500">
-           <div>Înainte (${esc(p.t1)})<img src="./data/${esc(p.img_before)}" class="w-full rounded border"></div>
-           <div>După (${esc(p.t2)})<img src="./data/${esc(p.img_after)}" class="w-full rounded border"></div>
-         </div>` : '';
-    l.bindPopup(`<div class="text-xs min-w-[240px]"><b>${esc(p.id ?? 'Pierdere vegetație')}</b>${p.t1 ? ` (${esc(p.t1)} → ${esc(p.t2)})` : ''}
-      <div class="mt-1">Suprafață: <b class="font-mono">${p.ha.toFixed(2)} ha</b></div>${drop}${conf}${hist}${virgin}${near}${imgs}</div>`, { maxWidth: 320 });
+      ? `<button type="button" ${zoom} class="mt-2 w-full text-left cursor-zoom-in group">
+           <div class="grid grid-cols-2 gap-1.5 text-[10px] text-gray-500">
+             <div>Înainte (${esc(p.t1)})<img src="./data/${esc(p.img_before)}" class="w-full rounded border group-hover:opacity-90"></div>
+             <div>După (${esc(p.t2)})<img src="./data/${esc(p.img_after)}" class="w-full rounded border group-hover:opacity-90"></div>
+           </div>
+           <div class="mt-1.5 w-full text-center text-[11px] font-semibold text-gis-forest">🔍 Mărește imaginile</div>
+         </button>` : '';
+    l.bindPopup(`<div class="text-xs"><b>${esc(p.id ?? 'Pierdere vegetație')}</b>${p.t1 ? ` (${esc(p.t1)} → ${esc(p.t2)})` : ''}
+      <div class="mt-1">Suprafață: <b class="font-mono">${p.ha.toFixed(2)} ha</b></div>${drop}${conf}${hist}${virgin}${near}${imgs}</div>`, { maxWidth: 380, minWidth: 300 });
   },
 }).addTo(map);
 

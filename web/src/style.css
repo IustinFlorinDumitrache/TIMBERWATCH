@@ -22,6 +22,8 @@
 .leaflet-popup-content-wrapper { border-radius: 8px; border: 1px solid #cbd5e1; }
 .natura-tooltip { color: #0284c7; font-size: 11px; font-weight: 500; }
 .virgin-tooltip { color: #7c3aed; font-size: 11px; font-weight: 500; }
+.kpi-card { cursor: pointer; transition: box-shadow .15s, border-color .15s; }
+.kpi-card:hover { border-color: #15803d; box-shadow: 0 0 0 2px #dcfce7; }
 
 @media print {
   body * { visibility: hidden; }

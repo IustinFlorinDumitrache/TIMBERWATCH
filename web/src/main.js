@@ -4,6 +4,7 @@ import { COUNTIES, countyLabel } from './counties.js';
 import * as api from './api.js';
 import { map, basemaps, setBasemap, lossLayer, virginLayer } from './map.js';
 import { analyze } from './metrics.js';
+import { buildZones, clearZones, setZonesVisible, focusLargest, fitAll, showList } from './zones.js';
 import { startCompare, stopCompare, isComparing } from './compare.js';
 import { $, fillCounties, fillPeriods, showKpis, setStatus, bindBasemaps } from './ui.js';
 import { buildReport, openReport, closeReport, downloadJson, downloadTxt } from './report.js';
@@ -19,7 +20,7 @@ const years = () => {
 };
 
 async function refresh() {
-  lossLayer.clearLayers(); metrics = null; showKpis(null);
+  lossLayer.clearLayers(); clearZones(); metrics = null; showKpis(null);
   const period = $('periodSelect').value;
   if (!period) return;
   const [t1, t2] = period.split(' vs. ');
@@ -32,6 +33,7 @@ async function refresh() {
   try { virgin = await api.getVirginForests({ bbox: bbox(loss) }); } catch { /* strat optional */ }
   metrics = analyze(loss, null, virgin);
   lossLayer.addData(loss);
+  buildZones();
   showKpis(metrics); setStatus(msg);
   map.fitBounds(lossLayer.getBounds(), { padding: [30, 30] });
 }
@@ -69,7 +71,11 @@ map.on('moveend', () => {
 });
 
 const report = () => buildReport(county, $('periodSelect').value, metrics);
-$('toggleLoss').addEventListener('change', (e) => map[e.target.checked ? 'addLayer' : 'removeLayer'](lossLayer));
+$('toggleLoss').addEventListener('change', (e) => { map[e.target.checked ? 'addLayer' : 'removeLayer'](lossLayer); setZonesVisible(e.target.checked); });
+$('kpiAreaCard').addEventListener('click', fitAll);
+$('kpiZonesCard').addEventListener('click', () => showList('all'));
+$('kpiVirginCard').addEventListener('click', () => showList('virgin'));
+$('kpiMaxCard').addEventListener('click', focusLargest);
 $('toggleVirgin').addEventListener('change', (e) => map[e.target.checked ? 'addLayer' : 'removeLayer'](virginLayer));
 $('countySelect').addEventListener('change', onCountyChange);
 $('periodSelect').addEventListener('change', () => { if (isComparing()) startCompare(...years()); refresh(); });

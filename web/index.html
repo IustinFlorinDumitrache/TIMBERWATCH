@@ -59,12 +59,31 @@
             <span id="activeCounty" class="text-[11px] font-semibold text-gis-forest bg-gis-forest-light px-2 py-0.5 rounded"></span>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
-            <div class="p-3 rounded-md bg-gis-bg border border-gis-border"><div class="text-[11px] text-gis-muted">Suprafață afectată</div><div id="kpiArea" class="text-base font-mono font-semibold mt-1.5">—</div></div>
-            <div class="p-3 rounded-md bg-gis-bg border border-gis-border"><div class="text-[11px] text-gis-muted">Zone identificate</div><div id="kpiZones" class="text-base font-mono font-semibold mt-1.5">—</div></div>
-            <div id="kpiVirginCard" class="p-3 rounded-md bg-gis-bg border border-gis-border"><div class="text-[11px] text-gis-muted">Zone în păduri virgine</div><div id="kpiVirgin" class="text-base font-mono font-semibold mt-1.5">—</div></div>
-            <div class="p-3 rounded-md bg-gis-bg border border-gis-border"><div class="text-[11px] text-gis-muted">Cea mai mare zonă</div><div id="kpiMax" class="text-base font-mono font-semibold mt-1.5">—</div></div>
+            <button type="button" id="kpiAreaCard" title="Arată toate zonele pe hartă" class="kpi-card p-3 rounded-md bg-gis-bg border border-gis-border text-left"><div class="text-[11px] text-gis-muted">Suprafață afectată</div><div id="kpiArea" class="text-base font-mono font-semibold mt-1.5">—</div></button>
+            <button type="button" id="kpiZonesCard" title="Vezi lista zonelor" class="kpi-card p-3 rounded-md bg-gis-bg border border-gis-border text-left"><div class="text-[11px] text-gis-muted">Zone identificate</div><div id="kpiZones" class="text-base font-mono font-semibold mt-1.5">—</div></button>
+            <button type="button" id="kpiVirginCard" title="Vezi zonele din păduri virgine" class="kpi-card p-3 rounded-md bg-gis-bg border border-gis-border text-left"><div class="text-[11px] text-gis-muted">Zone în păduri virgine</div><div id="kpiVirgin" class="text-base font-mono font-semibold mt-1.5">—</div></button>
+            <button type="button" id="kpiMaxCard" title="Du-mă la cea mai mare zonă" class="kpi-card p-3 rounded-md bg-gis-bg border border-gis-border text-left"><div class="text-[11px] text-gis-muted">Cea mai mare zonă</div><div id="kpiMax" class="text-base font-mono font-semibold mt-1.5">—</div></button>
           </div>
-          <p class="text-[11px] text-gis-muted leading-relaxed">Clic pe un poligon roșu pentru detalii. Indicatorii se calculează din datele primite de la sursă.</p>
+          <p class="text-[11px] text-gis-muted leading-relaxed">Clic pe un indicator sau pe o zonă din listă ca să ajungi la ea pe hartă.</p>
+        </section>
+
+        <section id="zonesSection" class="p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-gis-muted">Zone detectate</span>
+            <select id="zonesSort" class="h-6 border border-gis-strong rounded px-1 text-[11px]">
+              <option value="conf">după încredere</option>
+              <option value="ha">după suprafață</option>
+            </select>
+          </div>
+          <div class="flex gap-1 p-0.5 rounded-md bg-gis-subtle text-[11px] font-medium">
+            <button type="button" id="zonesFilterAll" class="flex-1 px-2 py-1 rounded">Toate</button>
+            <button type="button" id="zonesFilterVirgin" class="flex-1 px-2 py-1 rounded">În păduri virgine</button>
+          </div>
+          <div id="zoneList" class="max-h-72 overflow-y-auto -mx-1 space-y-0.5"></div>
+          <div class="text-[11px] text-gis-muted leading-relaxed bg-gis-bg border border-gis-border rounded-md p-2 space-y-1">
+            <div><span class="inline-block w-2.5 h-2.5 rounded-full align-middle mr-1" style="background:#dc2626"></span>încredere ≥ 80% · <span class="inline-block w-2.5 h-2.5 rounded-full align-middle mx-1" style="background:#f59e0b"></span>încredere 50–80%</div>
+            <div><b class="text-gis-text">Model:</b> Random Forest, <b class="text-gis-text">precizie 76%</b>, recall 73% (validare încrucișată pe 239 de zone etichetate).</div>
+          </div>
         </section>
       </div>
 
@@ -101,6 +120,20 @@
         <button id="btnJson" class="px-3 py-1.5 rounded-md border border-gis-strong bg-gis-panel">.JSON</button>
         <button id="btnPrint" class="px-3 py-1.5 rounded-md bg-gis-forest text-white">Tipărește / PDF</button>
       </div>
+    </div>
+  </div>
+
+  <div id="imgModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/80 p-4 overflow-y-auto">
+    <div class="bg-gis-panel rounded-lg shadow-xl max-w-5xl w-full overflow-hidden my-auto">
+      <div class="px-4 py-2.5 bg-gis-bg border-b border-gis-border flex items-center justify-between">
+        <span id="imgTitle" class="text-sm font-semibold font-mono"></span>
+        <button id="btnCloseImg" class="px-1 text-base" aria-label="Închide">✕</button>
+      </div>
+      <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <figure><figcaption id="imgCapBefore" class="text-xs font-semibold text-gis-forest mb-1.5"></figcaption><img id="imgBefore" alt="Înainte" class="w-full rounded border border-gis-border"></figure>
+        <figure><figcaption id="imgCapAfter" class="text-xs font-semibold text-gis-alert mb-1.5"></figcaption><img id="imgAfter" alt="După" class="w-full rounded border border-gis-border"></figure>
+      </div>
+      <p class="px-4 pb-3 text-[11px] text-gis-muted">Conturul roșu marchează zona detectată; fiecare imagine acoperă cca. 1,6 × 1,6 km. Contains modified Copernicus Sentinel data.</p>
     </div>
   </div>
 
