@@ -5,9 +5,9 @@ from pathlib import Path
 ZONA = {"west": 24.60, "south": 45.55, "east": 24.75, "north": 45.65}
 
 # --- Perioadele comparate (aceeasi luna/anotimp, ani diferiti) ---
-PERIOADA_INAINTE = ["2025-06-01", "2025-08-31"]
+PERIOADA_INAINTE = ["2023-06-01", "2023-08-31"]
 PERIOADA_DUPA = ["2026-06-01", "2026-08-31"]
-ETICHETA_INAINTE = "2025-summer"
+ETICHETA_INAINTE = "2023-summer"
 ETICHETA_DUPA = "2026-summer"
 
 # --- Sentinel-2 ---
@@ -51,3 +51,8 @@ ML_CANDIDATI = ML_DIR / "candidates.gpkg"
 ML_ETICHETE = ML_DIR / "labels.csv"
 ML_MODEL = ML_DIR / "model.joblib"
 ML_PRAG_PROBABILITATE = 0.5  # alertele cu probabilitate peste prag ajung pe harta
+
+
+
+
+WEB_JUDETE = ["AG", "SB", "BV"]

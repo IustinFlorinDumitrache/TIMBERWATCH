@@ -80,7 +80,7 @@ def candidate_labels(stack):
     drop = ib["ndvi"] - ia["ndvi"]
     valid = np.isfinite(drop)
     cand = valid & (ib["ndvi"] > config.ML_NDVI_INAINTE_MIN) & (drop > config.ML_SCADERE_MIN)
-    cand = ndimage.binary_opening(cand, iterations=1)
+    #cand = ndimage.binary_opening(cand, iterations=1)
     cand = ndimage.binary_closing(cand, iterations=1)
     labels, n = ndimage.label(cand)
     return labels, n
