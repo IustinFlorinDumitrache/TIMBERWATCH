@@ -2,7 +2,7 @@ import './style.css';
 import { bbox } from '@turf/turf';
 import { COUNTIES, countyLabel } from './counties.js';
 import * as api from './api.js';
-import { map, basemaps, setBasemap, lossLayer, protectedLayer } from './map.js';
+import { map, basemaps, setBasemap, lossLayer, virginLayer } from './map.js';
 import { analyze } from './metrics.js';
 import { startCompare, stopCompare, isComparing } from './compare.js';
 import { $, fillCounties, fillPeriods, showKpis, setStatus, bindBasemaps } from './ui.js';
@@ -27,9 +27,10 @@ async function refresh() {
   let loss;
   try { loss = await api.getLossZones({ countyId: county.id, t1, t2 }); } catch (e) { return fail(e); }
   if (!loss?.features?.length) { setStatus('Nu s-au găsit zone cu pierdere de vegetație pentru această selecție.'); return; }
-  let prot = null, msg = '';
-  try { prot = await api.getProtectedAreas({ bbox: bbox(loss) }); } catch { msg = 'Ariile protejate nu au putut fi încărcate; intersecția nu a fost calculată.'; }
-  metrics = analyze(loss, prot);
+  const msg = '';
+  let virgin = null;
+  try { virgin = await api.getVirginForests({ bbox: bbox(loss) }); } catch { /* strat optional */ }
+  metrics = analyze(loss, null, virgin);
   lossLayer.addData(loss);
   showKpis(metrics); setStatus(msg);
   map.fitBounds(lossLayer.getBounds(), { padding: [30, 30] });
@@ -58,15 +59,18 @@ let timer;
 map.on('moveend', () => {
   clearTimeout(timer);
   timer = setTimeout(async () => {
-    if (!$('toggleProtected').checked || map.getZoom() < api.PROTECTED_MIN_ZOOM) return;
+    if (map.getZoom() < api.PROTECTED_MIN_ZOOM) return;
     const b = map.getBounds();
-    try { protectedLayer.clearLayers().addData(await api.getProtectedAreas({ bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] })); } catch { /* neconectat: nu afișăm nimic */ }
+    const box = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+    if ($('toggleVirgin').checked) {
+      try { virginLayer.clearLayers().addData(await api.getVirginForests({ bbox: box })); } catch { /* neconectat */ }
+    }
   }, 400);
 });
 
 const report = () => buildReport(county, $('periodSelect').value, metrics);
 $('toggleLoss').addEventListener('change', (e) => map[e.target.checked ? 'addLayer' : 'removeLayer'](lossLayer));
-$('toggleProtected').addEventListener('change', (e) => map[e.target.checked ? 'addLayer' : 'removeLayer'](protectedLayer));
+$('toggleVirgin').addEventListener('change', (e) => map[e.target.checked ? 'addLayer' : 'removeLayer'](virginLayer));
 $('countySelect').addEventListener('change', onCountyChange);
 $('periodSelect').addEventListener('change', () => { if (isComparing()) startCompare(...years()); refresh(); });
 $('btnSplit').addEventListener('click', toggleCompare);

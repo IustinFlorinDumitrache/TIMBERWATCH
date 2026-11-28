@@ -1,0 +1,27 @@
+# TimberWatch: site + actualizare automata
+#   docker compose run --rm pipeline python update.py --login     (o singura data)
+#   docker compose up -d --build                                  (porneste tot)
+#   site: http://localhost:8080
+services:
+  web:
+    build: ./web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./web/public/data:/usr/share/nginx/html/data:ro   # datele noi apar fara rebuild
+    restart: unless-stopped
+
+  pipeline:
+    build: .
+    environment:
+      TW_WEB: /app/web-data          # unde scrie fisierele pentru site
+      TW_EVERY_DAYS: "5"             # Sentinel-2 revine la fiecare 5 zile
+      TW_FEREASTRA: "45"             # zile de imagini adunate intr-un compozit
+    volumes:
+      - ../data:/app/data            # C:\data (rastere, model.joblib, timberwatch.gpkg)
+      - ./web/public/data:/app/web-data
+      - openeo-auth:/root/.local/share/openeo-python-client   # tokenul Copernicus
+    restart: unless-stopped
+
+volumes:
+  openeo-auth:

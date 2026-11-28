@@ -20,11 +20,11 @@ export function showKpis(m) {
   const set = (id, v) => { $(id).textContent = v ?? '—'; };
   set('kpiArea', m && `${fmt(m.areaHa)} ha`);
   set('kpiZones', m && String(m.zones));
-  set('kpiProtected', m && m.protectedZones != null ? String(m.protectedZones) : null);
   set('kpiMax', m && `${fmt(m.maxHa)} ha`);
-  const alert = m?.protectedZones > 0;
-  $('kpiProtectedCard').className = `p-3 rounded-md border ${alert ? 'bg-gis-alert-light/60 border-gis-alert/30' : 'bg-gis-bg border-gis-border'}`;
-  $('kpiProtected').classList.toggle('text-gis-alert', !!alert);
+  set('kpiVirgin', m && m.virginZones != null ? String(m.virginZones) : null);
+  const vAlert = m?.virginZones > 0;
+  $('kpiVirginCard').className = `p-3 rounded-md border ${vAlert ? 'bg-violet-50 border-violet-300' : 'bg-gis-bg border-gis-border'}`;
+  $('kpiVirgin').classList.toggle('text-gis-virgin', !!vAlert);
 }
 
 export function setStatus(text) {

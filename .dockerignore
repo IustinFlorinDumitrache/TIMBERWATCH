@@ -1,0 +1,6 @@
+venv/
+web/
+data/
+__pycache__/
+.git/
+*.tif

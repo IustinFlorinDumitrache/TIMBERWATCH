@@ -1,0 +1,60 @@
+{
+ "sursa": "MMAP - Catalogul național al pădurilor virgine și cvasivirgine",
+ "evolutie": [
+  {
+   "an": 2016,
+   "virgine_ha": 2569.03,
+   "cvasivirgine_ha": 10557.84,
+   "total_ha": 13126.87
+  },
+  {
+   "an": 2017,
+   "virgine_ha": 5898.92,
+   "cvasivirgine_ha": 12397.84,
+   "total_ha": 18296.76
+  },
+  {
+   "an": 2018,
+   "virgine_ha": 5898.92,
+   "cvasivirgine_ha": 15192.6,
+   "total_ha": 21091.52
+  },
+  {
+   "an": 2019,
+   "virgine_ha": 6665.46,
+   "cvasivirgine_ha": 23481.97,
+   "total_ha": 30147.43
+  },
+  {
+   "an": 2020,
+   "virgine_ha": 7401.98,
+   "cvasivirgine_ha": 36421.38,
+   "total_ha": 43823.36
+  },
+  {
+   "an": 2021,
+   "virgine_ha": 8579.8,
+   "cvasivirgine_ha": 61489.23,
+   "total_ha": 70069.03
+  },
+  {
+   "an": 2022,
+   "virgine_ha": 8579.8,
+   "cvasivirgine_ha": 62497.64,
+   "total_ha": 71077.44
+  },
+  {
+   "an": 2023,
+   "virgine_ha": 8579.8,
+   "cvasivirgine_ha": 63699.63,
+   "total_ha": 72279.43
+  }
+ ],
+ "judete_web": [
+  "AG",
+  "SB",
+  "BV"
+ ],
+ "poligoane_web": 1077,
+ "ha_web": 12872.5
+}

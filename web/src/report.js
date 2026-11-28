@@ -10,9 +10,11 @@ export function buildReport(county, period, m) {
     centru_wgs84: { lat: county.lat, lng: county.lng },
     indicatori: m && {
       suprafata_afectata_ha: +m.areaHa.toFixed(2), zone: m.zones,
-      zone_in_natura2000: m.protectedZones, cea_mai_mare_zona_ha: +m.maxHa.toFixed(2),
+      zone_in_paduri_virgine: m.virginZones ?? null,
+      cea_mai_mare_zona_ha: +m.maxHa.toFixed(2),
     },
-    surse: ['Copernicus Sentinel-2 (modified Copernicus Sentinel data)', 'Arii protejate Natura 2000'],
+    surse: ['Copernicus Sentinel-2 (modified Copernicus Sentinel data)',
+      'Catalogul național al pădurilor virgine și cvasivirgine (MMAP)'],
   };
 }
 
@@ -25,7 +27,7 @@ export function openReport(r) {
       <h2 class="text-base font-bold">${r.unitate}</h2><div class="font-mono text-gis-muted">${r.perioada ?? 'Fără perioadă selectată'} • ${r.data_raport}</div></div>
     ${i ? `<div class="space-y-1.5 p-3 rounded-md bg-gis-bg border border-gis-border">
       ${row('Suprafață afectată', fmt(i.suprafata_afectata_ha, 2) + ' ha')}${row('Zone identificate', i.zone)}
-      ${row('Zone în Natura 2000', i.zone_in_natura2000 ?? 'indisponibil')}${row('Cea mai mare zonă', fmt(i.cea_mai_mare_zona_ha, 2) + ' ha')}</div>`
+      ${row('Zone în păduri virgine', i.zone_in_paduri_virgine ?? 'indisponibil')}${row('Cea mai mare zonă', fmt(i.cea_mai_mare_zona_ha, 2) + ' ha')}</div>`
       : '<p class="text-gis-muted">Nu există încă date procesate pentru această selecție.</p>'}
     <p class="text-[11px] text-gis-muted">Surse: ${r.surse.join(' • ')}</p>`;
   $('summaryModal').classList.replace('hidden', 'flex');

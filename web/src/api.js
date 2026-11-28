@@ -7,6 +7,7 @@
  *   alerts_<t1>_<t2>.geojson  -> zonele cu pierdere de vegetatie (poligoane WGS84)
  *   img/<id>_before.png ...   -> imaginile inainte/dupa pentru fiecare zona
  *   natura2000.geojson        -> (optional) arii protejate, properties: code, name
+ *   virgin_forests.geojson    -> (optional) paduri virgine/primare, properties: name
  *
  * Imaginile satelitare (basemap "Satelit" + comparatia Inainte/Dupa) vin din
  * Copernicus Data Space (Sentinel Hub WMS). Necesita in fisierul .env:
@@ -98,6 +99,19 @@ export async function getProtectedAreas({ bbox }) {
 }
 
 /**
+ * Păduri virgine / primare care intersectează un bbox (opțional).
+ * Fișier: data/virgin_forests.geojson, properties: name.
+ * @param {{bbox:[number,number,number,number]}} q
+ * @returns {Promise<GeoJSON.FeatureCollection>}
+ */
+export async function getVirginForests({ bbox }) {
+  let fc;
+  try { fc = await getJson('virgin_forests.geojson'); } catch { throw new NotConnected('getVirginForests (lipsește data/virgin_forests.geojson)'); }
+  const box = bboxPolygon(bbox);
+  return { type: 'FeatureCollection', features: fc.features.filter((f) => booleanIntersects(f, box)) };
+}
+
+/**
  * Strat de imagini satelitare Sentinel-2 (Copernicus Data Space, Sentinel Hub WMS).
  * Fără argument = cel mai recent an din SATELLITE_DATES.
  * @param {number|string} [when]  an (ex. 2025) sau dată ISO (ex. "2025-08-27")
@@ -107,17 +121,24 @@ export function getSatelliteLayer(when) {
   const instance = import.meta.env.VITE_SH_INSTANCE_ID;
   if (!instance) return null;
   const years = Object.keys(SATELLITE_DATES).sort();
-  const year = String(when ?? years[years.length - 1]).slice(0, 4);
+  const w = String(when ?? years[years.length - 1]);
+  const year = w.slice(0, 4);
   if (!/^\d{4}$/.test(year)) return null;
+  // rulare automata ("2026-11-28"): fereastra de 45 de zile care se termina la acea data
+  let time = `${year}-06-01/${year}-08-31`;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(w)) {
+    const start = new Date(Date.parse(w) - 45 * 864e5).toISOString().slice(0, 10);
+    time = `${start}/${w}`;
+  }
   return L.tileLayer.wms(`https://sh.dataspace.copernicus.eu/ogc/wms/${instance}`, {
     layers: import.meta.env.VITE_SH_LAYER || 'TRUE_COLOR',
     format: 'image/png',
     transparent: true,
-    time: `${year}-06-01/${year}-08-31`,   // toata vara anului
-    priority: 'leastCC',                    // cea mai senina imagine pentru fiecare zona
+    time,
+    priority: 'leastCC',
     maxcc: 20,
     tileSize: 512,
-    minZoom: 8,                             // sub acest zoom, Sentinel Hub refuza cererile
+    minZoom: 8,
     maxZoom: 18,
     attribution: `Contains modified Copernicus Sentinel data ${year}`,
   });
