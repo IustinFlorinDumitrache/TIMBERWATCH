@@ -11,7 +11,9 @@ export function fillCounties(selectedId) {
 
 export function fillPeriods(periods) {
   const s = $('periodSelect');
-  s.innerHTML = periods.length ? periods.map((p) => `<option>${p}</option>`).join('') : '<option value="">Fără date procesate</option>';
+  // "2023 vs. 2026" = compozite de vara; rularile automate au date complete ("2025-08-14 vs. 2026-08-14")
+  const label = (p) => (/^\d{4} vs\. \d{4}$/.test(p) ? p.replace(/^(\d{4}) vs\. (\d{4})$/, 'Vara $1 vs. vara $2') : p);
+  s.innerHTML = periods.length ? periods.map((p) => `<option value="${p}">${label(p)}</option>`).join('') : '<option value="">Fără date procesate</option>';
   s.disabled = !periods.length;
 }
 
