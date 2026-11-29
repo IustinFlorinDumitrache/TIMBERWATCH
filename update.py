@@ -99,6 +99,40 @@ def acoperire(stack):
 
 
 # ================================================================ model
+RAPORT_SWIR = 0.6   # filtrul de ceata, ca in filter_haze.py
+
+
+def filtru_ceata(alerte, stack):
+    """Scoate alertele care sunt ceata / nor subtire, nu taieri (vezi filter_haze.py).
+    Taiere: SWIR (B12) creste mai mult decat rosul (B04). Ceata: albastrul creste mai mult
+    decat rosul, sau SWIR aproape nu se schimba."""
+    if not len(alerte):
+        return alerte, 0
+    from rasterio.features import rasterize
+    from scipy import ndimage
+    ref = stack["profile"]
+    g = alerte.to_crs(ref["crs"])
+    ids = rasterize(((geom, i + 1) for i, geom in enumerate(g.geometry)),
+                    out_shape=(ref["height"], ref["width"]), transform=ref["transform"],
+                    fill=0, dtype="int32")
+    idx = np.arange(1, len(g) + 1)
+    B = ml_features.B
+
+    def medie(arr):
+        ok = np.isfinite(arr)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return ndimage.sum(np.where(ok, arr, 0), ids, idx) / ndimage.sum(ok, ids, idx)
+
+    def crestere(banda):
+        return medie(stack["after"][B[banda]]) - medie(stack["before"][B[banda]])
+
+    d02, d04, d12 = crestere("B02"), crestere("B04"), crestere("B12")
+    with np.errstate(invalid="ignore", divide="ignore"):
+        raport = np.where(d04 > 0, d12 / d04, np.nan)
+    ceata = (d02 - d04 > 0) | (raport < RAPORT_SWIR)
+    return alerte[~ceata].copy(), int(ceata.sum())
+
+
 def clasifica(cand):
     if config.ML_MODEL.exists() and len(cand):
         import joblib
@@ -310,6 +344,9 @@ def ruleaza(ziua, descarcare=True, web=WEB):
             cand = ml_features.build_candidates(stack)
             run["n_candidati"] = int(len(cand))
             alerte = clasifica(cand)
+            alerte, n_ceata = filtru_ceata(alerte, stack)
+            if n_ceata:
+                log.info("Filtrul de ceata a scos %d alerte", n_ceata)
             run["n_alerte"] = int(len(alerte))
             ist, det, run["n_noi"] = urmareste(alerte, ziua)
             log.info("Candidati %d -> alerte %d (noi: %d, zone in istoric: %d)",
